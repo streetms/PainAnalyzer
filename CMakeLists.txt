@@ -25,6 +25,18 @@ if(NOT CMAKE_TOOLCHAIN_FILE
                 "-o" "with_client=False"
                 "-o" "with_server=True"
         )
+
+        execute_process(
+                COMMAND "${CONAN_CMD}" remote list --format=json
+                OUTPUT_VARIABLE CONAN_REMOTES
+                COMMAND_ERROR_IS_FATAL ANY
+        )
+        if(NOT CONAN_REMOTES MATCHES "\"name\"[ \t\r\n]*:[ \t\r\n]*\"streetms\"")
+            execute_process(
+                    COMMAND "${CONAN_CMD}" remote add streetms https://streetms.ru/conan/
+                    COMMAND_ERROR_IS_FATAL ANY
+            )
+        endif()
     endif()
 
     execute_process(
