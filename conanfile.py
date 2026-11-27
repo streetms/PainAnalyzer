@@ -19,7 +19,7 @@ class MyProjectConan(ConanFile):
         self.requires("nlohmann_json/3.12.0")
         if self.options.with_server:
             self.requires("boost/1.90.0")
-            self.requires("libpqxx/8.0.1")
+            self.requires("cpp-pg/0.1.0")
             self.requires("jwt-cpp/0.7.0")
             self.requires("gtest/1.17.0")
         if self.options.with_client:
