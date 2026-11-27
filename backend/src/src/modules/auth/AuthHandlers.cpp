@@ -4,7 +4,7 @@
 #include <iostream>
 //не забыть добавить проверку корректности почты
 
-net::awaitable<Response> AuthHandler::registerUser(Request req) {
+db::Task<Response> AuthHandler::registerUser(Request req) {
 
     std::cout << req.body() << std::endl;
     auto json = nlohmann::json::parse(req.body());
@@ -22,7 +22,7 @@ net::awaitable<Response> AuthHandler::registerUser(Request req) {
     co_return res;
 }
 
-net::awaitable<Response> AuthHandler::verifyMagicLink(Request req) {
+db::Task<Response> AuthHandler::verifyMagicLink(Request req) {
     std::cout << "verify" << std::endl;
     http::response<http::empty_body> res{http::status::found, req.version()};
     try {

@@ -10,8 +10,8 @@
 
 class PainEpisodeHandlers {
 public:
-    net::awaitable<Response> savePainEpisode(Request req);
-    net::awaitable<Response> getPainEpisodes(Request req);
+    db::Task<Response> savePainEpisode(Request req);
+    db::Task<Response> getPainEpisodes(Request req);
     PainEpisodeHandlers(PainEpisodeService& painEpisodeService);
 private:
     PainEpisodeService& painEpisodeService;

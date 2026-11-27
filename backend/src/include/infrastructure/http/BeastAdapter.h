@@ -3,6 +3,12 @@
 #include "utils/alias.h"
 #include <cpphttp/handler.hpp>
 #include <cpphttp/method.hpp>
+#include <cpppg/Task.h>
+#include <boost/asio/associated_executor.hpp>
+#include <boost/asio/async_result.hpp>
+#include <boost/asio/executor_work_guard.hpp>
+#include <boost/asio/post.hpp>
+#include <boost/asio/use_awaitable.hpp>
 #include <boost/beast/http.hpp>
 #include <string>
 #include <utility>
@@ -53,15 +59,34 @@ inline cpphttp::Response to_cpphttp_response(const Response& response) {
 }
 
 inline net::awaitable<cpphttp::Response> invoke_beast_handler(
-    std::function<net::awaitable<Response>(Request)> handler,
+    std::function<db::Task<Response>(Request)> handler,
     cpphttp::Request request) {
     auto beast_request = to_beast_request(std::move(request));
-    auto beast_response = co_await handler(std::move(beast_request));
+    auto completed = co_await net::async_initiate<
+        decltype(net::use_awaitable), void(db::Task<Response>)>(
+        [](auto handler, db::Task<Response> task) {
+            auto executor = net::get_associated_executor(handler);
+            auto work = net::make_work_guard(executor);
+            task.start(
+                [executor](std::move_only_function<void()> continuation) {
+                    net::post(executor, std::move(continuation));
+                },
+                [handler = std::move(handler), work = std::move(work)]
+                (db::Task<Response> completed) mutable {
+                    auto executor = work.get_executor();
+                    net::post(executor,
+                        [handler = std::move(handler), work = std::move(work),
+                         completed = std::move(completed)]() mutable {
+                            std::move(handler)(std::move(completed));
+                        });
+                });
+        }, net::use_awaitable, handler(std::move(beast_request)));
+    auto beast_response = std::move(completed).take_result();
     co_return to_cpphttp_response(beast_response);
 }
 
 inline cpphttp::Handler adapt(
-    std::function<net::awaitable<Response>(Request)> handler) {
+    std::function<db::Task<Response>(Request)> handler) {
     return [handler = std::move(handler)](cpphttp::Request request) mutable {
         return invoke_beast_handler(handler, std::move(request));
     };

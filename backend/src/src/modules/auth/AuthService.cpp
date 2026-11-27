@@ -3,6 +3,7 @@
 #include <nlohmann/json.hpp>
 
 #include <boost/asio/awaitable.hpp>
+#include <boost/asio/co_spawn.hpp>
 #include <boost/asio/use_awaitable.hpp>
 #include <boost/asio/ssl.hpp>
 #include <boost/beast/core.hpp>
@@ -29,10 +30,10 @@ std::string AuthService::getTokenFromTarget(const std::string &target) {
     return target.substr(pos + 6);
 }
 
-net::awaitable<void> AuthService::insertMagicLinkToken(db::Bytes token_hash, std::string_view identity_type,
+db::Task<void> AuthService::insertMagicLinkToken(db::Bytes token_hash, std::string_view identity_type,
     std::string_view identifier) {
     try {
-        co_await db_.run([&](db::Transaction& tx) {
+        co_await db_.async_run([&](db::Transaction& tx) {
             auto identity_id = identityRepository_.insertIdentity(tx,identity_type, identifier);
             std::chrono::seconds  ttl_seconds = std::chrono::minutes(15);
             auto token_id = tokenRepository_.insertToken(tx,token_hash, ttl_seconds.count() );
@@ -44,7 +45,21 @@ net::awaitable<void> AuthService::insertMagicLinkToken(db::Bytes token_hash, std
     co_return;
 }
 
-net::awaitable<void> AuthService::sendAuthLinkToEmail(std::string_view email,std::string_view token) {
+db::Task<void> AuthService::sendAuthLinkToEmail(std::string_view email, std::string_view token) {
+    return db::Task<void>(
+        [this, email = std::string(email), token = std::string(token)](auto complete) mutable {
+            net::co_spawn(executor_, sendAuthLinkToEmailImpl(std::move(email), std::move(token)),
+                [complete = std::move(complete)](std::exception_ptr error) mutable {
+                    if (error) {
+                        complete(std::expected<void, std::exception_ptr>(std::unexpect, error));
+                    } else {
+                        complete(std::expected<void, std::exception_ptr>());
+                    }
+                });
+        });
+}
+
+net::awaitable<void> AuthService::sendAuthLinkToEmailImpl(std::string email, std::string token) {
         auto executor = co_await net::this_coro::executor;
  ssl::context ctx(ssl::context::tlsv12_client);
     ctx.set_default_verify_paths();

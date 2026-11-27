@@ -7,7 +7,7 @@
 #include <iostream>
 
 
-net::awaitable<Response> PainEpisodeHandlers::savePainEpisode(Request req) {
+db::Task<Response> PainEpisodeHandlers::savePainEpisode(Request req) {
     http::response<http::string_body> res{
         http::status::ok,
         req.version()
@@ -17,7 +17,7 @@ net::awaitable<Response> PainEpisodeHandlers::savePainEpisode(Request req) {
     co_return res;
 }
 
-net::awaitable<Response> PainEpisodeHandlers::getPainEpisodes(Request req) {
+db::Task<Response> PainEpisodeHandlers::getPainEpisodes(Request req) {
     http::response<http::string_body> res{
         http::status::ok,
         req.version()

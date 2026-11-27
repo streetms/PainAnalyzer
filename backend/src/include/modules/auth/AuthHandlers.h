@@ -4,8 +4,8 @@
 
 class AuthHandler {
 public:
-    net::awaitable<Response> registerUser(Request req);
-    net::awaitable<Response> verifyMagicLink(Request req);
+    db::Task<Response> registerUser(Request req);
+    db::Task<Response> verifyMagicLink(Request req);
     AuthHandler(AuthService& authService);
 private:
     AuthService& auth_;

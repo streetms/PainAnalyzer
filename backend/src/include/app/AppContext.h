@@ -15,10 +15,9 @@
 struct AppContext {
     AppContext( net::io_context& ioc,size_t connectionPoolSize, size_t threadPoolSize) :
     ioc_(ioc),
-    threadPool_(threadPoolSize),
     connectionPool_("", connectionPoolSize, &AppContext::prepareStatements),
-    db_(threadPool_,connectionPool_),
-    authService_(db_),
+    db_(connectionPool_,threadPoolSize),
+    authService_(db_, ioc.get_executor()),
     painEpisodeService_(db_),
     authHandler(authService_),
     painEpisodeHandler(painEpisodeService_){}
@@ -30,9 +29,8 @@ private:
     }
 
     net::io_context& ioc_;
-    db::Database db_;
-    net::thread_pool threadPool_;
     db::ConnectionPool connectionPool_;
+    db::Database db_;
 
 public:
     AuthService authService_;
